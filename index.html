@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aam Pakdo</title>
+<meta name="claude:search" content="Aam Pakdo is a small browser game in Hinglish. Drag a basket to catch falling mangoes and dodge bees, with three lives, rising speed and a best score. It is a simple arcade catch game that works with touch or arrow keys.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef7e8;--ink:#173d2a;--sky:#c4e8f6;--ground:#5a9e45;--mango:#ffc22e;--on:#2a1d00;--panel:#ffffffe6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f2119;--ink:#e6f5e9;--sky:#1d3c50;--ground:#2f6434;--panel:#0f2119e6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f2119;--ink:#e6f5e9;--sky:#1d3c50;--ground:#2f6434;--panel:#0f2119e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px 'Baloo 2',system-ui,sans-serif}
+main{width:min(100% - 24px,420px,(100vh - 130px) * .75);min-width:260px;margin:auto;padding:12px 0}
+header{display:flex;justify-content:space-between;gap:8px;padding-bottom:8px}
+.stage{position:relative}
+canvas{display:block;width:100%;aspect-ratio:3/4;border-radius:20px;touch-action:none}
+#o{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--panel);border-radius:20px}
+#o[hidden]{display:none}
+h1{margin:0;font-size:2.6rem;font-weight:800}
+button{font:800 1.2rem 'Baloo 2',system-ui,sans-serif;background:var(--mango);color:var(--on);border:0;border-radius:99px;padding:10px 32px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<header><span>Aam: <b id="s">0</b></span><span id="l">❤️❤️❤️</span><span>Best: <b id="b">0</b></span></header>
+<div class="stage">
+<canvas id="c" width="360" height="480" aria-label="Game area"></canvas>
+<div id="o">
+<h1 id="t">Aam Pakdo 🥭</h1>
+<p id="m">Tokri ko ungli se khiskao. Aam pakdo, madhumakkhi 🐝 se bacho.</p>
+<button id="go">Khelo</button>
+</div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d'),keys={};
+let items=[],score=0,lives=3,bx=180,run=false,last=0,wait=0,best=0;
+try{best=+localStorage.getItem('aamBest')||0}catch(e){}
+function hud(){$('s').textContent=score;$('b').textContent=best;$('l').textContent='❤️'.repeat(Math.max(0,lives))}
+function emoji(t,a,b,s){x.font=s+'px serif';x.fillStyle='#000';x.textAlign='center';x.textBaseline='middle';x.fillText(t,a,b)}
+function draw(){
+ const v=getComputedStyle(document.documentElement);
+ x.fillStyle=v.getPropertyValue('--sky');x.fillRect(0,0,360,480);
+ x.fillStyle=v.getPropertyValue('--ground');x.fillRect(0,450,360,30);
+ items.forEach(i=>emoji(i.bee?'🐝':'🥭',i.x,i.y,36));
+ emoji('🧺',bx,440,60);
+}
+function loop(now){
+ if(!run)return;
+ const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
+ if(keys.ArrowLeft)bx-=380*dt;
+ if(keys.ArrowRight)bx+=380*dt;
+ bx=Math.max(30,Math.min(330,bx));
+ wait-=dt;
+ if(wait<=0){wait=Math.max(.4,1-score*.015);items.push({x:30+Math.random()*300,y:-20,bee:Math.random()<.22})}
+ items.forEach(i=>{
+  i.y+=Math.min(400,140+score*5)*dt;
+  if(i.y>415&&i.y<455&&Math.abs(i.x-bx)<38){i.done=true;i.bee?lives--:score++}
+  else if(i.y>495){i.done=true;if(!i.bee)lives--}
+ });
+ items=items.filter(i=>!i.done);
+ hud();draw();
+ if(lives<=0)return end();
+ requestAnimationFrame(loop);
+}
+function start(){items=[];score=0;lives=3;bx=180;wait=0;run=true;$('o').hidden=true;last=performance.now();hud();requestAnimationFrame(loop)}
+function end(){
+ run=false;
+ if(score>best){best=score;try{localStorage.setItem('aamBest',best)}catch(e){}}
+ hud();
+ $('t').textContent='Game over';$('m').textContent='Aapne '+score+' aam pakde!';$('go').textContent='Phir se khelo';$('o').hidden=false;
+}
+function move(e){const r=c.getBoundingClientRect();bx=(e.clientX-r.left)/r.width*360}
+c.onpointerdown=c.onpointermove=move;
+onkeydown=e=>{if(e.key.startsWith('Arrow')){keys[e.key]=true;e.preventDefault()}};
+onkeyup=e=>{keys[e.key]=false};
+$('go').onclick=start;
+hud();draw();
+</script>
+</body>
+</html>
